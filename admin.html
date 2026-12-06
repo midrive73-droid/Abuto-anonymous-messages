@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Admin Dashboard</title>
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<div class="card">
+
+    <div id="loginSection">
+        <h1>🔒 Admin Login</h1>
+
+        <input
+        type="email"
+        id="email"
+        placeholder="Email"
+        style="width:100%;padding:12px;margin:10px 0;">
+
+        <input
+        type="password"
+        id="password"
+        placeholder="Password"
+        style="width:100%;padding:12px;margin:10px 0;">
+
+        <button onclick="login()">
+            Login
+        </button>
+
+        <div id="status"></div>
+    </div>
+
+    <div id="dashboard" style="display:none;">
+        <h1>📩 Anonymous Messages</h1>
+        <button onclick="logout()">
+            Logout
+        </button>
+
+        <div id="messages"></div>
+    </div>
+
+</div>
+
+<script type="module">
+
+import {
+signInWithEmailAndPassword,
+signOut,
+onAuthStateChanged
+}
+from "https://www.gstatic.com/firebasejs/10.13.1/firebase-auth.js";
+
+import {
+collection,
+getDocs,
+query,
+orderBy
+}
+from "https://www.gstatic.com/firebasejs/10.13.1/firebase-firestore.js";
+
+import { auth, db } from "./firebase.js";
+
+window.login = async () => {
+
+const email =
+document.getElementById("email").value;
+
+const password =
+document.getElementById("password").value;
+
+try {
+
+await signInWithEmailAndPassword(
+auth,
+email,
+password
+);
+
+}
+catch(error){
+
+document.getElementById("status")
+.innerHTML =
+"❌ Invalid email or password";
+
+}
+
+};
+
+window.logout = async () => {
+
+await signOut(auth);
+
+};
+
+onAuthStateChanged(auth, (user)=>{
+
+if(user){
+
+document.getElementById("loginSection").style.display =
+"none";
+
+document.getElementById("dashboard").style.display =
+"block";
+
+loadMessages();
+
+}else{
+
+document.getElementById("loginSection").style.display =
+"block";
+
+document.getElementById("dashboard").style.display =
+"none";
+
+}
+
+});
+
+async function loadMessages(){
+
+const messagesDiv =
+document.getElementById("messages");
+
+messagesDiv.innerHTML =
+"Loading...";
+
+const q =
+query(
+collection(db,"messages"),
+orderBy("createdAt","desc")
+);
+
+const snapshot =
+await getDocs(q);
+
+let html = "";
+
+snapshot.forEach(doc => {
+
+html += `
+<div class="message">
+${doc.data().message}
+</div>
+`;
+
+});
+
+messagesDiv.innerHTML = html;
+
+}
+
+</script>
+
+</body>
+</html>
